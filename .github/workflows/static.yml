@@ -1,0 +1,35 @@
+name: Publish Everest IV to Pages
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Rebuild the website from the verified 4K release
+        run: |
+          curl --fail --location --silent --show-error --retry 4 --output "$RUNNER_TEMP/film.html" https://github.com/jesunswu/everest-pov/releases/download/v4.0.0/EVEREST-IV-4K.html
+          node pages.mjs "$RUNNER_TEMP/film.html" _site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the player
+        id: deployment
+        uses: actions/deploy-pages@v4
